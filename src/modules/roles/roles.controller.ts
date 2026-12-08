@@ -1,3 +1,4 @@
+import { CacheInterceptor } from '@nestjs/cache-manager';
 import {
   Body,
   Controller,
@@ -11,6 +12,7 @@ import {
   Post,
   Put,
   Query,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -45,6 +47,7 @@ export class RolesController {
   }
 
   @Get()
+  @UseInterceptors(CacheInterceptor)
   @Permissions(PermissionName.ROLES_MANAGE)
   @ResponseMessage('Roles retrieved successfully')
   @ApiOperation({ summary: 'List roles with pagination' })

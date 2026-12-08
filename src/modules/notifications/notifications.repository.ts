@@ -72,7 +72,7 @@ export class NotificationsRepository {
     const sortField = resolveSortField(query.sortBy, ALLOWED_SORT_FIELDS, 'createdAt');
     const skip = calculateSkip(query.page, query.limit);
 
-    const [items, total] = await this.prisma.$transaction([
+    const [items, total] = await Promise.all([
       this.prisma.notification.findMany({
         where,
         select: NOTIFICATION_SELECT,

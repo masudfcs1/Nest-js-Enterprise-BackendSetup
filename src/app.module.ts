@@ -1,3 +1,4 @@
+import { CacheModule } from '@nestjs/cache-manager';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
@@ -7,6 +8,7 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { PermissionsGuard } from './common/guards/permissions.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { TimeoutInterceptor } from './common/interceptors/timeout.interceptor';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { CorrelationIdMiddleware } from './common/middleware/correlation-id.middleware';
 import { appConfig, AppConfig, authConfig, databaseConfig, validationSchema } from './config';
@@ -31,14 +33,30 @@ import { UsersModule } from './modules/users/users.module';
         abortEarly: false,
       },
     }),
+    CacheModule.register({
+      isGlobal: true,
+      ttl: 30_000,
+      max: 200,
+    }),
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
         const cfg = configService.get<AppConfig>('app');
         return [
           {
+            name: 'short',
+            ttl: 1000,
+            limit: 10,
+          },
+          {
+            name: 'medium',
             ttl: cfg?.throttleTtlMs ?? 60000,
             limit: cfg?.throttleLimit ?? 100,
+          },
+          {
+            name: 'long',
+            ttl: 900_000,
+            limit: 1000,
           },
         ];
       },
@@ -74,6 +92,10 @@ import { UsersModule } from './modules/users/users.module';
     {
       provide: APP_INTERCEPTOR,
       useClass: LoggingInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: TimeoutInterceptor,
     },
     {
       provide: APP_INTERCEPTOR,

@@ -89,7 +89,7 @@ export class FilesRepository {
     const sortField = resolveSortField(query.sortBy, ALLOWED_SORT_FIELDS, 'createdAt');
     const skip = calculateSkip(query.page, query.limit);
 
-    const [items, total] = await this.prisma.$transaction([
+    const [items, total] = await Promise.all([
       this.prisma.fileRecord.findMany({
         where,
         select: FILE_SELECT,

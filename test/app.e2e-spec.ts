@@ -206,4 +206,88 @@ describe('Enterprise API (e2e)', () => {
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
   });
+
+  it('covers permissions, notifications, files, audit-logs, and auth sessions', async () => {
+    const adminLogin = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({
+        email: adminCredentials.adminEmail,
+        password: adminCredentials.adminPassword,
+      })
+      .expect(200);
+
+    const adminPayload = (adminLogin.body as ApiEnvelope<AuthTokensPayload>).data;
+    const adminToken = adminPayload.tokens.accessToken;
+
+    const meRes = await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect((meRes.body as ApiEnvelope<{ email: string }>).data.email).toBe(
+      adminCredentials.adminEmail,
+    );
+
+    const sessionsRes = await request(app.getHttpServer())
+      .get('/api/v1/auth/sessions')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect((sessionsRes.body as ApiEnvelope<unknown[]>).data.length).toBeGreaterThanOrEqual(1);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/permissions?page=1&limit=10')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    const notifRes = await request(app.getHttpServer())
+      .post('/api/v1/notifications')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        userId: adminCredentials.adminId,
+        title: 'System Ready',
+        message: 'All systems operational',
+      })
+      .expect(201);
+    const notifId = (notifRes.body as ApiEnvelope<{ id: string }>).data.id;
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/notifications/${notifId}/read`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/notifications')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .delete(`/api/v1/notifications/${notifId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    const uploadRes = await request(app.getHttpServer())
+      .post('/api/v1/files')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .attach('file', Buffer.from('hello enterprise'), {
+        filename: 'hello.txt',
+        contentType: 'text/plain',
+      })
+      .expect(201);
+    const fileId = (uploadRes.body as ApiEnvelope<{ id: string }>).data.id;
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/files/${fileId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .delete(`/api/v1/files/${fileId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    const auditRes = await request(app.getHttpServer())
+      .get('/api/v1/audit-logs?page=1&limit=10')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect((auditRes.body as ApiEnvelope<unknown[]>).data.length).toBeGreaterThanOrEqual(1);
+  });
 });

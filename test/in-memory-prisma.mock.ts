@@ -120,6 +120,34 @@ interface InMemoryAuditLog {
   createdAt: Date;
 }
 
+interface InMemoryNotification {
+  id: string;
+  userId: string;
+  title: string;
+  message: string;
+  type: string;
+  isRead: boolean;
+  readAt: Date | null;
+  metadata: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface InMemoryFileRecord {
+  id: string;
+  uploadedById: string;
+  organizationId: string | null;
+  originalName: string;
+  storageKey: string;
+  mimeType: string;
+  sizeBytes: number;
+  checksum: string | null;
+  isPublic: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt: Date | null;
+}
+
 export class InMemoryPrismaService {
   roles: InMemoryRole[] = [];
   permissions: InMemoryPermission[] = [];
@@ -131,6 +159,8 @@ export class InMemoryPrismaService {
   authTokens: InMemoryAuthToken[] = [];
   organizations: InMemoryOrganization[] = [];
   organizationMembers: InMemoryOrganizationMember[] = [];
+  notifications: InMemoryNotification[] = [];
+  fileRecords: InMemoryFileRecord[] = [];
   auditLogs: InMemoryAuditLog[] = [];
 
   async seedDefaults(): Promise<{ adminId: string; adminEmail: string; adminPassword: string }> {
@@ -480,6 +510,15 @@ export class InMemoryPrismaService {
         this.refreshTokens.find((t) => t.tokenHash === where.tokenHash) ?? null,
       );
     },
+    findMany: ({
+      where,
+    }: {
+      where: { userId: string; revokedAt: null };
+    }): Promise<InMemoryRefreshToken[]> => {
+      return Promise.resolve(
+        this.refreshTokens.filter((t) => t.userId === where.userId && t.revokedAt === null),
+      );
+    },
     update: ({
       where,
       data,
@@ -573,6 +612,171 @@ export class InMemoryPrismaService {
     },
   };
 
+  permission = {
+    create: ({
+      data,
+    }: {
+      data: { name: string; resource: string; action: string; description?: string };
+    }): Promise<InMemoryPermission> => {
+      const now = new Date();
+      const record: InMemoryPermission = {
+        id: randomUUID(),
+        name: data.name,
+        resource: data.resource,
+        action: data.action,
+        description: data.description ?? null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      this.permissions.push(record);
+      return Promise.resolve(record);
+    },
+    findMany: ({
+      skip = 0,
+      take = 10,
+    }: {
+      skip?: number;
+      take?: number;
+    }): Promise<InMemoryPermission[]> => Promise.resolve(this.permissions.slice(skip, skip + take)),
+    count: (): Promise<number> => Promise.resolve(this.permissions.length),
+    findUnique: ({ where }: { where: { id: string } }): Promise<InMemoryPermission | null> =>
+      Promise.resolve(this.permissions.find((p) => p.id === where.id) ?? null),
+    update: ({
+      where,
+      data,
+    }: {
+      where: { id: string };
+      data: Partial<InMemoryPermission>;
+    }): Promise<InMemoryPermission> => {
+      const perm = this.permissions.find((p) => p.id === where.id)!;
+      Object.assign(perm, data, { updatedAt: new Date() });
+      return Promise.resolve(perm);
+    },
+    delete: ({ where }: { where: { id: string } }): Promise<InMemoryPermission> => {
+      const idx = this.permissions.findIndex((p) => p.id === where.id);
+      const [removed] = this.permissions.splice(idx, 1);
+      return Promise.resolve(removed);
+    },
+  };
+
+  notification = {
+    create: ({
+      data,
+    }: {
+      data: { userId: string; title: string; message: string; type: string; metadata?: unknown };
+    }): Promise<InMemoryNotification> => {
+      const now = new Date();
+      const record: InMemoryNotification = {
+        id: randomUUID(),
+        userId: data.userId,
+        title: data.title,
+        message: data.message,
+        type: data.type,
+        isRead: false,
+        readAt: null,
+        metadata: data.metadata ?? null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      this.notifications.push(record);
+      return Promise.resolve(record);
+    },
+    findMany: ({
+      where,
+      skip = 0,
+      take = 10,
+    }: {
+      where: { userId: string };
+      skip?: number;
+      take?: number;
+    }): Promise<InMemoryNotification[]> =>
+      Promise.resolve(
+        this.notifications.filter((n) => n.userId === where.userId).slice(skip, skip + take),
+      ),
+    count: ({ where }: { where: { userId: string } }): Promise<number> =>
+      Promise.resolve(this.notifications.filter((n) => n.userId === where.userId).length),
+    findUnique: ({ where }: { where: { id: string } }): Promise<InMemoryNotification | null> =>
+      Promise.resolve(this.notifications.find((n) => n.id === where.id) ?? null),
+    update: ({
+      where,
+      data,
+    }: {
+      where: { id: string };
+      data: Partial<InMemoryNotification>;
+    }): Promise<InMemoryNotification> => {
+      const notif = this.notifications.find((n) => n.id === where.id)!;
+      Object.assign(notif, data, { updatedAt: new Date() });
+      return Promise.resolve(notif);
+    },
+    updateMany: ({
+      where,
+      data,
+    }: {
+      where: { userId: string; isRead: boolean };
+      data: Partial<InMemoryNotification>;
+    }): Promise<{ count: number }> => {
+      let count = 0;
+      for (const n of this.notifications) {
+        if (n.userId === where.userId && n.isRead === where.isRead) {
+          Object.assign(n, data, { updatedAt: new Date() });
+          count++;
+        }
+      }
+      return Promise.resolve({ count });
+    },
+    delete: ({ where }: { where: { id: string } }): Promise<InMemoryNotification> => {
+      const idx = this.notifications.findIndex((n) => n.id === where.id);
+      const [removed] = this.notifications.splice(idx, 1);
+      return Promise.resolve(removed);
+    },
+  };
+
+  fileRecord = {
+    create: ({
+      data,
+    }: {
+      data: Omit<InMemoryFileRecord, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
+    }): Promise<InMemoryFileRecord> => {
+      const now = new Date();
+      const record: InMemoryFileRecord = {
+        id: randomUUID(),
+        ...data,
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null,
+      };
+      this.fileRecords.push(record);
+      return Promise.resolve(record);
+    },
+    findMany: ({
+      skip = 0,
+      take = 10,
+    }: {
+      skip?: number;
+      take?: number;
+    }): Promise<InMemoryFileRecord[]> =>
+      Promise.resolve(
+        this.fileRecords.filter((f) => f.deletedAt === null).slice(skip, skip + take),
+      ),
+    count: (): Promise<number> =>
+      Promise.resolve(this.fileRecords.filter((f) => f.deletedAt === null).length),
+    findFirst: ({ where }: { where: { id: string } }): Promise<InMemoryFileRecord | null> =>
+      Promise.resolve(
+        this.fileRecords.find((f) => f.id === where.id && f.deletedAt === null) ?? null,
+      ),
+    update: ({
+      where,
+      data,
+    }: {
+      where: { id: string };
+      data: Partial<InMemoryFileRecord>;
+    }): Promise<InMemoryFileRecord> => {
+      const file = this.fileRecords.find((f) => f.id === where.id)!;
+      Object.assign(file, data, { updatedAt: new Date() });
+      return Promise.resolve(file);
+    },
+  };
+
   auditLog = {
     create: ({ data }: { data: Partial<InMemoryAuditLog> }): Promise<InMemoryAuditLog> => {
       const record: InMemoryAuditLog = {
@@ -591,6 +795,18 @@ export class InMemoryPrismaService {
       };
       this.auditLogs.push(record);
       return Promise.resolve(record);
+    },
+    findMany: ({ skip = 0, take = 10 }: { skip?: number; take?: number }): Promise<unknown[]> =>
+      Promise.resolve(
+        this.auditLogs.slice(skip, skip + take).map((a) => ({
+          ...a,
+          actor: this.users.find((u) => u.id === a.actorId) ?? null,
+        })),
+      ),
+    count: (): Promise<number> => Promise.resolve(this.auditLogs.length),
+    findUnique: ({ where }: { where: { id: string } }): Promise<unknown> => {
+      const found = this.auditLogs.find((a) => a.id === where.id);
+      return Promise.resolve(found ? { ...found, actor: null } : null);
     },
   };
 }

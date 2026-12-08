@@ -49,7 +49,8 @@ Route → Middleware → Guard → Controller → DTO Validation → Service →
 - **Language:** TypeScript 5 (`strict: true`, `noImplicitAny: true`)
 - **Database:** PostgreSQL
 - **ORM:** Prisma 6 (`prisma`, `@prisma/client`)
-- **Auth & Security:** `@nestjs/jwt`, `passport-jwt`, `passport-local`, `argon2`, `helmet`, `@nestjs/throttler`
+- **Auth & Security:** `@nestjs/jwt`, `passport-jwt`, `passport-local`, `argon2`, `helmet`, `@nestjs/throttler` (multi-tier rate limiting), `compression`
+- **Caching & Resilience:** `@nestjs/cache-manager`, `cache-manager`, `TimeoutInterceptor` (15s request timeout), `1mb` payload size limits
 - **Validation:** `class-validator`, `class-transformer`, `joi`
 - **Documentation:** `@nestjs/swagger` (OpenAPI 3)
 - **Testing:** Jest, `@nestjs/testing`, Supertest
@@ -65,7 +66,9 @@ enterprise-api/
 │   ├── schema.prisma
 │   ├── migrations/
 │   │   ├── migration_lock.toml
-│   │   └── 20261208000000_init/
+│   │   ├── 20261208000000_init/
+│   │   │   └── migration.sql
+│   │   └── 20261208010000_perf_indexes/
 │   │       └── migration.sql
 │   └── seed.ts
 ├── src/

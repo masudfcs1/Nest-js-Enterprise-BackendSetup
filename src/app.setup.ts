@@ -1,6 +1,8 @@
 import { INestApplication, VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import compression from 'compression';
+import { json, urlencoded } from 'express';
 import helmet from 'helmet';
 import { createGlobalValidationPipe } from './common/pipes/validation-pipe.factory';
 import { AppConfig } from './config/app.config';
@@ -32,6 +34,9 @@ export function configureApplication(app: INestApplication, enableSwagger = true
 
   app.enableShutdownHooks();
   app.use(helmet());
+  app.use(compression());
+  app.use(json({ limit: '1mb' }));
+  app.use(urlencoded({ extended: true, limit: '1mb' }));
 
   app.enableCors({
     origin: appCfg?.corsOrigins ?? ['http://localhost:3000'],

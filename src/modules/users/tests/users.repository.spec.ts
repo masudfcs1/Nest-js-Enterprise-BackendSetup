@@ -60,7 +60,8 @@ describe('UsersRepository', () => {
   });
 
   it('paginates non-deleted users in findMany', async () => {
-    prisma.$transaction.mockResolvedValue([[{ id: 'u1' }], 1]);
+    prisma.user.findMany.mockResolvedValue([{ id: 'u1' }]);
+    prisma.user.count.mockResolvedValue(1);
 
     const result = await repository.findMany({
       page: 1,

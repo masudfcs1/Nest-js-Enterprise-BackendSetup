@@ -45,7 +45,7 @@ export class AuthController {
 
   @Public()
   @Post('register')
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Throttle({ medium: { limit: 10, ttl: 60000 } })
   @ResponseMessage('Registration successful')
   @ApiOperation({ summary: 'Register a new user account' })
   @ApiResponse({ status: 201, type: AuthResponseDto })
@@ -60,7 +60,7 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @UseGuards(LocalAuthGuard)
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Throttle({ medium: { limit: 10, ttl: 60000 } })
   @ResponseMessage('Login successful')
   @ApiOperation({ summary: 'Authenticate with email and password' })
   @ApiBody({ type: LoginDto })
@@ -75,7 +75,7 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @Throttle({ medium: { limit: 20, ttl: 60000 } })
   @ResponseMessage('Tokens refreshed successfully')
   @ApiOperation({ summary: 'Rotate refresh token and issue new access/refresh pair' })
   @ApiResponse({ status: 200, type: AuthResponseDto })
@@ -136,7 +136,7 @@ export class AuthController {
   @Public()
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Throttle({ medium: { limit: 5, ttl: 60000 } })
   @ResponseMessage('If the email exists, a password reset instruction has been queued')
   @ApiOperation({ summary: 'Request a password reset token' })
   async forgotPassword(
@@ -149,7 +149,7 @@ export class AuthController {
   @Public()
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Throttle({ medium: { limit: 10, ttl: 60000 } })
   @ResponseMessage('Password reset successfully')
   @ApiOperation({ summary: 'Reset password using a valid reset token' })
   async resetPassword(
@@ -187,7 +187,7 @@ export class AuthController {
   @Public()
   @Post('resend-verification')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Throttle({ medium: { limit: 5, ttl: 60000 } })
   @ResponseMessage('If the account is eligible, a verification email has been queued')
   @ApiOperation({ summary: 'Resend email verification token' })
   async resendVerification(

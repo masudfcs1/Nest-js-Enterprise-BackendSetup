@@ -57,6 +57,7 @@ model User {
   @@index([isActive])
   @@index([createdAt])
   @@index([deletedAt])
+  @@index([deletedAt, isActive, createdAt])
   @@map("users")
 }
 
@@ -224,6 +225,7 @@ model Notification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, isRead])
+  @@index([userId, isRead, createdAt])
   @@index([createdAt])
   @@map("notifications")
 }
@@ -246,6 +248,7 @@ model FileRecord {
   organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
 
   @@index([uploadedById])
+  @@index([uploadedById, deletedAt, createdAt])
   @@index([organizationId])
   @@index([deletedAt])
   @@map("files")
@@ -269,7 +272,9 @@ model AuditLog {
   organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
 
   @@index([actorId])
+  @@index([actorId, createdAt])
   @@index([organizationId])
+  @@index([organizationId, createdAt])
   @@index([resource, resourceId])
   @@index([createdAt])
   @@map("audit_logs")

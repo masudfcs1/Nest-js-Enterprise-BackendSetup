@@ -1,3 +1,4 @@
+import { CacheInterceptor } from '@nestjs/cache-manager';
 import {
   Body,
   Controller,
@@ -10,6 +11,7 @@ import {
   Patch,
   Post,
   Query,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -43,6 +45,7 @@ export class PermissionsController {
   }
 
   @Get()
+  @UseInterceptors(CacheInterceptor)
   @Permissions(PermissionName.PERMISSIONS_MANAGE)
   @ResponseMessage('Permissions retrieved successfully')
   @ApiOperation({ summary: 'List all permissions with pagination' })
