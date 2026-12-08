@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+coverage/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Uploads & logs
+uploads/
+logs/
+*.log
+
+# IDE & OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
